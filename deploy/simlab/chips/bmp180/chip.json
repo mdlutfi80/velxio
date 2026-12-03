@@ -1,0 +1,49 @@
+{
+  "schema": "velxio-chip/v1",
+  "name": "BMP180",
+  "author": "POLIMAS DEC30182",
+  "license": "MIT",
+  "description": "BMP180 barometric pressure and temperature sensor (I2C 0x77), for the Adafruit BMP085 library.",
+  "pins": [
+    {
+      "name": "VCC",
+      "x": 20,
+      "y": 72
+    },
+    {
+      "name": "GND",
+      "x": 40,
+      "y": 72
+    },
+    {
+      "name": "SCL",
+      "x": 60,
+      "y": 72
+    },
+    {
+      "name": "SDA",
+      "x": 80,
+      "y": 72
+    }
+  ],
+  "attributes": [
+    {
+      "name": "temperature",
+      "label": "Temperature (°C)",
+      "type": "float",
+      "default": 28,
+      "min": -10,
+      "max": 60,
+      "step": 0.1
+    },
+    {
+      "name": "pressure",
+      "label": "Pressure (Pa)",
+      "type": "float",
+      "default": 100800,
+      "min": 90000,
+      "max": 105000,
+      "step": 10
+    }
+  ]
+}

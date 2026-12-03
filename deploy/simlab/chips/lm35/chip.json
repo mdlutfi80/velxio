@@ -1,0 +1,35 @@
+{
+  "schema": "velxio-chip/v1",
+  "name": "LM35",
+  "author": "POLIMAS DEC30182",
+  "license": "MIT",
+  "description": "LM35 temperature sensor: VOUT = 10 mV per degree Celsius.",
+  "pins": [
+    {
+      "name": "+VS",
+      "x": 26,
+      "y": 94
+    },
+    {
+      "name": "VOUT",
+      "x": 42,
+      "y": 94
+    },
+    {
+      "name": "GND",
+      "x": 58,
+      "y": 94
+    }
+  ],
+  "attributes": [
+    {
+      "name": "temperature",
+      "label": "Temperature (°C)",
+      "type": "float",
+      "default": 25,
+      "min": 2,
+      "max": 150,
+      "step": 0.5
+    }
+  ]
+}

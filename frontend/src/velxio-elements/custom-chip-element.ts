@@ -232,6 +232,11 @@ class VelxioCustomChip extends HTMLElement {
         const anchor = p.x < width / 2 ? 'start' : 'end';
         const shown = fitText(p.name, labelBudget, CH_LABEL);
         const title = shown === p.name ? '' : `<title>${escapeText(p.name)}</title>`;
+        // A face image draws its own pin labels; the pad keeps the name as a
+        // hover title so bottom-row pins do not print over each other.
+        if (this._image) {
+          return `<g><title>${escapeText(p.name)}</title><rect x="${p.x - 3}" y="${p.y - 3}" width="6" height="6" fill="#c0c0c0" fill-opacity="0.85"/></g>`;
+        }
         return (
           `<g>${title}<rect x="${p.x - 3}" y="${p.y - 3}" width="6" height="6" fill="#c0c0c0"/>` +
           `<text x="${labelX}" y="${p.y}" text-anchor="${anchor}" font-family="monospace" font-size="8" fill="${labelFill}" dominant-baseline="middle"${labelHalo}>${escapeText(shown)}</text></g>`
@@ -268,8 +273,8 @@ class VelxioCustomChip extends HTMLElement {
               font-family="monospace" font-size="${display ? 9 : 11}" fill="#e0e0e0"
               font-weight="bold">${escapeText(shownName)}</text>`;
     const imageSvg = this._image
-      ? `<image href="${this._image.replace(/"/g, '&quot;')}" x="8" y="4"
-                width="${width - 16}" height="${height - 8}"
+      ? `<image href="${this._image.replace(/"/g, '&quot;')}" x="0" y="0"
+                width="${width}" height="${height}"
                 preserveAspectRatio="xMidYMid meet"/>`
       : '';
     this.innerHTML = `
@@ -277,9 +282,9 @@ class VelxioCustomChip extends HTMLElement {
            width="${width}" height="${height}"
            viewBox="0 0 ${width} ${height}">
         <title>${escapeText(this._chipName)}</title>
-        <rect x="6" y="2" width="${width - 12}" height="${height - 4}"
+        ${this._image ? '' : `<rect x="6" y="2" width="${width - 12}" height="${height - 4}"
               rx="3" ry="3"
-              fill="#1a1a1a" stroke="#444" stroke-width="1.5"/>
+              fill="#1a1a1a" stroke="#444" stroke-width="1.5"/>`}
         ${imageSvg}
         ${bandSvg}
         ${nameSvg}
