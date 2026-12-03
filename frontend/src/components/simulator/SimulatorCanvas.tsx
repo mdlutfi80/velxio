@@ -2872,7 +2872,10 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
 
     // Only re-fit when the component list transitions from empty/different
     // project to a populated one (i.e., a load/import event).
-    const isLoad = curr > 0 && (prev <= 0 || Math.abs(curr - prev) > 2);
+    // Adding the FIRST part by hand (0 -> 1) is not a load: re-centring then
+    // yanked the view away from where the user was working. A project that
+    // arrives brings several parts at once.
+    const isLoad = curr > 0 && (prev < 0 || (prev === 0 && curr > 1) || Math.abs(curr - prev) > 2);
     if (!isLoad) return;
 
     const timer = setTimeout(() => {
