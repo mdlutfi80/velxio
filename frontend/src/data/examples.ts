@@ -17,6 +17,7 @@ import { hundredDaysExamples } from './examples-100-days';
 import { proExamples } from '@pro/data/proExamples';
 import { epaperExamples } from './examples-displays-epaper';
 import { retroIntelExamples } from './examples-retro-intel';
+import { polimasExamples } from './examples-polimas';
 import { robotDesktopExamples } from './examples-robot-desktop';
 import { microsdExamples } from './examples-storage-microsd';
 import { infraredExamples } from './examples-infrared';
@@ -12946,6 +12947,7 @@ except KeyboardInterrupt:
 // all arrays exist so the export is a single immutable value — safe from
 // tree-shaking quirks.
 export const exampleProjects: ExampleProject[] = [
+  ...polimasExamples,
   ...legacyExamples,
   ...circuitExamples,
   ...analogExamples,
