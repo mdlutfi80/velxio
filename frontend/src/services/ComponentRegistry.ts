@@ -6,6 +6,7 @@
  */
 
 import { prepareSearchFields, rankBySearch, type PreparedSearchFields } from '../utils/searchMatch';
+import { POLIMAS_CHIPS } from '../data/polimasChips';
 import { componentSearchKeywords } from '../data/componentSearchKeywords';
 import type {
   ComponentMetadata,
@@ -221,6 +222,8 @@ export class ComponentRegistry {
         pinCount: 0,
         tags: ['custom', 'chip', 'wasm', 'c', 'wokwi', 'eeprom', 'rtc', 'logic', 'cpu', '8080', 'z80'],
       });
+
+      data.components.push(...POLIMAS_CHIPS);
 
       this.processMetadata(data.components);
       this.loaded = true;
