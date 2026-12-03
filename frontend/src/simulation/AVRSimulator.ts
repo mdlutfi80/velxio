@@ -1360,6 +1360,16 @@ const SPCR_CPHA = 0x04;
  * the routing is 'static', and avr8js moves no GPIO for a transfer, so a
  * routed pad never shows an edge.
  */
+/**
+ * The cycle count of the AVR whose SPI master is clocking a frame right now,
+ * or -1 outside a frame. A slave on another board reads it to know how much
+ * master time passed since the previous frame (see AvrSpiPort.slaveExchange).
+ */
+let spiMasterCycles = -1;
+/** Slave catch-up before the first frame, and its cap (16 MHz cycles). */
+const SLAVE_FIRST_GAP_CYCLES = 400;
+const SLAVE_MAX_GAP_CYCLES = 32_000;
+
 class AvrSpiPort implements SpiControllerPort {
   readonly bus = 'spi' as const;
   readonly unit = 0;
@@ -1401,7 +1411,13 @@ class AvrSpiPort implements SpiControllerPort {
     // SPDR write, as avr8js's own default handler does. Completed inside the
     // write, 64 bytes at 125 kHz took 56 us instead of 4.1 ms
     // (velxio/velxio-prod#159).
-    const miso = this.handler ? this.handler(mosi, 8) & 0xff : 0xff;
+    spiMasterCycles = cpu.cycles;
+    let miso: number;
+    try {
+      miso = this.handler ? this.handler(mosi, 8) & 0xff : 0xff;
+    } finally {
+      spiMasterCycles = -1;
+    }
     this.scopeFrame?.(mosi & 0xff, miso);
     cpu.addClockEvent(() => engine.completeTransfer(miso), engine.transferCycles);
   }
@@ -1418,6 +1434,18 @@ class AvrSpiPort implements SpiControllerPort {
   private slaveTx = 0;
 
   /**
+   * Runs this board's CPU for a number of cycles outside its own frame. Each
+   * board runs a whole animation frame (about 16 ms) at a time, so without
+   * it a master firing transfers back to back would hit a slave that has not
+   * run since the last frame: its ISR would see only the last byte and its
+   * loop() none of them. Set by AVRSimulator, which charges the cycles to
+   * the board's next frame so its clock keeps wall time.
+   */
+  catchUp: ((cycles: number) => void) | null = null;
+  /** The master's cycle count at the previous frame, -1 before the first. */
+  private lastMasterCycles = -1;
+
+  /**
    * One frame clocked into this ATmega as an SPI SLAVE by a master on another
    * board (BusRegistry wires the two). Returns the MISO byte, or null while
    * the guest is not an enabled slave, so the line stays released. The byte
@@ -1429,6 +1457,17 @@ class AvrSpiPort implements SpiControllerPort {
     const cpu = this.cpu;
     if (!engine || !cpu) return null;
     if ((cpu.data[this.spcr] & (SPCR_SPE | SPCR_MSTR)) !== SPCR_SPE) return null;
+    // Let the slave live through the master time since the previous frame
+    // first (capped at 2 ms): its ISR takes the last byte, its loop() acts on
+    // it and the ISR's reply lands in SPDR before this frame shifts it out,
+    // as on two real boards where the slave runs alongside the master.
+    if (this.catchUp && spiMasterCycles >= 0) {
+      const gap =
+        this.lastMasterCycles >= 0 ? spiMasterCycles - this.lastMasterCycles : SLAVE_FIRST_GAP_CYCLES;
+      this.lastMasterCycles = spiMasterCycles;
+      if (gap > 0) this.catchUp(Math.min(gap, SLAVE_MAX_GAP_CYCLES));
+      if (this.engine !== engine || this.cpu !== cpu) return null;
+    }
     const miso = this.slaveTx;
     this.slaveTx = mosi & 0xff;
     engine.completeTransfer(mosi & 0xff);
@@ -1438,6 +1477,7 @@ class AvrSpiPort implements SpiControllerPort {
   /** A new CPU (load, reset, Stop) starts with an empty shift register. */
   resetSlave(): void {
     this.slaveTx = 0;
+    this.lastMasterCycles = -1;
   }
 
   config(): SpiControllerConfig {
@@ -1721,6 +1761,9 @@ export class AVRSimulator implements LineCapable, BusCapableSimulator {
   private twiScope: I2cScopeSynth | null = null;
   private spiScope: SpiScopeSynth | null = null;
 
+  /** Cycles run outside the frame loop (SPI slave catch-up), owed by the next frame. */
+  private borrowedCycles = 0;
+
   /** What getBusBinding() hands the fabric, built once. */
   private busBinding: EngineBinding | null = null;
   /** Told about every MCU reset, after the board's pins went back to undriven. */
@@ -1732,6 +1775,16 @@ export class AVRSimulator implements LineCapable, BusCapableSimulator {
     // The ATtiny85's USI is not an SPI controller avr8js can report frames for
     // (see getBusBinding), so that variant keeps no port.
     this.spiPort = boardVariant === 'tiny85' ? null : new AvrSpiPort();
+    if (this.spiPort) {
+      this.spiPort.catchUp = (cycles) => {
+        const cpu = this.cpu;
+        if (!cpu) return;
+        const end = cpu.cycles + cycles;
+        const start = cpu.cycles;
+        while (this.cpu === cpu && cpu.cycles < end) this.step();
+        this.borrowedCycles += cpu.cycles - start;
+      };
+    }
     this.twiSlave =
       boardVariant === 'tiny85'
         ? null
@@ -2448,7 +2501,11 @@ export class AVRSimulator implements LineCapable, BusCapableSimulator {
       const cpu = this.cpu;
       const budget = CYCLES_PER_MS * deltaMs * this.speed + cycleCarry;
       const startCycles = cpu.cycles;
-      const targetCycles = startCycles + Math.floor(budget);
+      // Cycles a master on another board already ran us for (SPI slave
+      // catch-up) come off this frame, so the board keeps wall time.
+      const owed = Math.min(this.borrowedCycles, Math.floor(budget));
+      this.borrowedCycles -= owed;
+      const targetCycles = startCycles + Math.floor(budget) - owed;
 
       try {
         let i = 0;
