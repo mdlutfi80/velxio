@@ -71,8 +71,10 @@ export function connectDigitalInputsToMcu(): () => void {
   const lastLevel = new Map<string, boolean>();
 
   function injectDigitalInputs() {
-    const { nodeVoltages, pinNetMap, sourcedNets, voltageSources } = useElectricalStore.getState();
+    const { nodeVoltages, pinNetMap, sourcedNets, voltageSources, pullResistors } =
+      useElectricalStore.getState();
     const sources = new Set(voltageSources ?? []);
+    const pulls = pullResistors ? new Set(pullResistors) : null;
     const { boards } = useSimulatorStore.getState();
     for (const board of boards) {
       const sim = getBoardSimulator(board.id) as
@@ -144,6 +146,19 @@ export function connectDigitalInputsToMcu(): () => void {
         // once, out of nowhere, and recovering by itself (issue #333). Hold
         // what the pin already had and wait for a solve that means something.
         if (!Number.isFinite(v)) continue;
+        // A solve of a deck built before the firmware turned this pin's
+        // internal pull on carries no pull resistor for it: an INPUT_PULLUP
+        // pin on an open button solves at 0 V there, and pushing that LOW
+        // reads as a press the moment setup() runs (one frame later the
+        // rebuilt deck says HIGH again). Wait for the deck that has the pull;
+        // the seed stays for that solve to decide.
+        if (
+          pulls &&
+          pm?.getPinPull(gpio) &&
+          !pulls.has(`r_pull_${sanitizeSpiceId(board.id)}_${sanitizeSpiceId(pinName)}`.toLowerCase())
+        ) {
+          continue;
+        }
         const stateKey = `${board.id}:${gpio}`;
         const prev = lastLevel.get(stateKey);
         // The simulator set this pin HIGH itself when the pull-up came on

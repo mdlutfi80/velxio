@@ -54,6 +54,7 @@ export function createElectricalStorePort(): ElectricalStorePort {
         branchCurrents: snapshot.branchCurrents,
         window: snapshot.window,
         voltageSources: snapshot.voltageSources,
+        pullResistors: snapshot.pullResistors,
         pinNetMap: snapshot.pinNetMap,
         analysisMode: snapshot.analysisMode,
         timeWaveforms: snapshot.timeWaveforms,

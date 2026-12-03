@@ -152,6 +152,9 @@ export interface ElectricalSnapshot {
   /** Lower-case names of the deck's V-sources, so a consumer can tell a pad's
    *  own source apart from the rest of what holds its net. */
   voltageSources?: string[];
+  /** Lower-case names of the deck's internal-pull resistors (R_pull_<board>_<pin>),
+   *  so a consumer can tell a solve made before a pin's pull came on. */
+  pullResistors?: string[];
 }
 
 /** What the service needs from the scheduler. */
@@ -640,6 +643,8 @@ export class CircuitSimulationService {
     pinNetMap: Map<string, string>;
     nets: string[];
     voltageSources: string[];
+    /** The deck's R_pull_* cards, lower case (ElectricalSnapshot.pullResistors). */
+    pullResistors: string[];
     analysisKind: 'op' | 'tran' | 'ac';
     /** Period of the slowest periodic source of a .tran window (TimeWaveforms.period). */
     period?: number;
@@ -1932,6 +1937,10 @@ export class CircuitSimulationService {
       pinNetMap,
       nets,
       voltageSources,
+      pullResistors: netlist
+        .split('\n')
+        .map((line) => /^(R_pull_[\w-]+)\s/i.exec(line)?.[1].toLowerCase())
+        .filter((name): name is string => !!name),
       analysisKind: analysis.kind,
       period: analysis.kind === 'tran' ? analysis.period : undefined,
       start: analysis.kind === 'tran' && analysis.start ? Number(analysis.start) : undefined,
@@ -2097,6 +2106,7 @@ export class CircuitSimulationService {
       warnings: vec.warnings,
       sourcedNets: ctx.sourcedNets,
       voltageSources: ctx.voltageSources.map((vs) => vs.toLowerCase()),
+      pullResistors: ctx.pullResistors,
     };
     // A step started by hand goes out along its curve (see `following`),
     // to the pins too: what the work solved on the way was held from them.

@@ -81,6 +81,8 @@ export interface ElectricalSnapshot {
    *  case (`v_<board>_<pin>` for a board pad). connectDigitalInputsToMcu
    *  uses it to recognise a pad reading its own stale source. */
   voltageSources?: string[];
+  /** The deck's internal-pull resistors, lower case (R_pull_<board>_<pin>). */
+  pullResistors?: string[];
 }
 
 interface ElectricalState extends ElectricalSnapshot {
