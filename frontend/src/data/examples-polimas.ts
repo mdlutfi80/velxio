@@ -24,6 +24,16 @@ import pw4gMaster from '../../../deploy/simlab/examples/pw4/4Ga_sketch.ino?raw';
 import pw4gSlave from '../../../deploy/simlab/examples/pw4/4Gb_sketch.ino?raw';
 import c4g from '../../../deploy/simlab/examples/pw4/4G_circuit.json?raw';
 import c4h from '../../../deploy/simlab/examples/pw4/4H_circuit.json?raw';
+import pw3i from '../../../deploy/simlab/examples/pw3/3I_sketch.ino?raw';
+import pw3ka from '../../../deploy/simlab/examples/pw3/3Ka_sketch.ino?raw';
+import pw3kb from '../../../deploy/simlab/examples/pw3/3Kb_sketch.ino?raw';
+import pw3ma from '../../../deploy/simlab/examples/pw3/3Ma_sketch.ino?raw';
+import pw3mb from '../../../deploy/simlab/examples/pw3/3Mb_sketch.ino?raw';
+import c3i from '../../../deploy/simlab/examples/pw3/3I_circuit.json?raw';
+import c3j from '../../../deploy/simlab/examples/pw3/3J_circuit.json?raw';
+import c3k from '../../../deploy/simlab/examples/pw3/3K_circuit.json?raw';
+import c3l from '../../../deploy/simlab/examples/pw3/3L_circuit.json?raw';
+import c3m from '../../../deploy/simlab/examples/pw3/3M_circuit.json?raw';
 
 interface Circuit {
   boards: { boardKind: string; x: number; y: number }[];
@@ -32,6 +42,7 @@ interface Circuit {
 }
 
 const TAGS = ['polimas', 'dec30182', 'pw5', 'spi', 'slave', 'master', 'two boards', 'uno'];
+const TAGS_UART = ['polimas', 'dec30182', 'pw3', 'uart', 'serial', 'two boards', 'uno'];
 const TAGS_I2C = ['polimas', 'dec30182', 'pw4', 'i2c', 'wire', 'slave', 'master', 'two boards', 'uno'];
 
 function example(
@@ -63,6 +74,21 @@ const start = (task: string, from: string) =>
   `// DEC30182 PW${task[0]} Task ${task}: write your own program here.\n// Start from the Task ${from} program below, then change it.\n\n`;
 
 export const polimasExamples: ExampleProject[] = [
+  example('polimas-pw3-task3i', 'DEC30182 PW3 Task 3I: two Unos over UART, one program',
+    'Two Arduino Unos, TX and RX crossed (1 to 0, 0 to 1) plus GND, running the same program. A button on either Uno toggles the LED on the other. Labsheet code.',
+    c3i, pw3i, pw3i, TAGS_UART),
+  example('polimas-pw3-task3j', 'DEC30182 PW3 Task 3J: two buttons, two LEDs per board (starter)',
+    'The Task 3J circuit: on each Uno, buttons on pins 2 and 3 and LEDs on pins 8 and 9. Both boards start with the Task 3I program: change it so each button toggles the matching LED on the other Uno.',
+    c3j, start('3J', '3I') + pw3i, start('3J', '3I') + pw3i, TAGS_UART),
+  example('polimas-pw3-task3k', 'DEC30182 PW3 Task 3K: send a potentiometer reading over UART',
+    'Uno A reads a potentiometer on A0 and sends it as two bytes; Uno B rebuilds the reading and prints the voltage. Click the knob and use the arrow keys to turn it. Labsheet code.',
+    c3k, pw3ka, pw3kb, TAGS_UART),
+  example('polimas-pw3-task3l', 'DEC30182 PW3 Task 3L: a remote voltage threshold (starter)',
+    'The Task 3L circuit: a potentiometer on Uno A, an LED on pin 8 of Uno B. Uno A keeps Task3Ka; Uno B starts with Task3Kb: change it so the LED lights above 2.5 V.',
+    c3l, pw3ka, start('3L', '3K') + pw3kb, TAGS_UART),
+  example('polimas-pw3-task3m', 'DEC30182 PW3 Task 3M: send the LM35 temperature over UART',
+    'Uno A reads a real LM35 on A0 with the 1.1 V internal reference and sends the whole degrees; Uno B prints them. Set the temperature in the LM35 properties. Labsheet code.',
+    c3m, pw3ma, pw3mb, TAGS_UART),
   example('polimas-pw4-task4g', 'DEC30182 PW4 Task 4G: I2C Master button toggles Slave LED',
     'Two Arduino Unos over I2C (SCL/SDA pads beside AREF = A5/A4, plus GND). Press the button on Uno A (Master): it sends 1 to address 8 and the LED on pin 8 of Uno B (Slave) toggles. Labsheet code.',
     c4g, pw4gMaster, pw4gSlave, TAGS_I2C),
