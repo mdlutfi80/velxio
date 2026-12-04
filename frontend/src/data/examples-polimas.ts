@@ -20,6 +20,10 @@ import c5a from '../../../deploy/simlab/examples/pw5/5A_circuit.json?raw';
 import c5b from '../../../deploy/simlab/examples/pw5/5B_circuit.json?raw';
 import c5c from '../../../deploy/simlab/examples/pw5/5C_circuit.json?raw';
 import c5d from '../../../deploy/simlab/examples/pw5/5D_circuit.json?raw';
+import pw4gMaster from '../../../deploy/simlab/examples/pw4/4Ga_sketch.ino?raw';
+import pw4gSlave from '../../../deploy/simlab/examples/pw4/4Gb_sketch.ino?raw';
+import c4g from '../../../deploy/simlab/examples/pw4/4G_circuit.json?raw';
+import c4h from '../../../deploy/simlab/examples/pw4/4H_circuit.json?raw';
 
 interface Circuit {
   boards: { boardKind: string; x: number; y: number }[];
@@ -28,6 +32,7 @@ interface Circuit {
 }
 
 const TAGS = ['polimas', 'dec30182', 'pw5', 'spi', 'slave', 'master', 'two boards', 'uno'];
+const TAGS_I2C = ['polimas', 'dec30182', 'pw4', 'i2c', 'wire', 'slave', 'master', 'two boards', 'uno'];
 
 function example(
   id: string,
@@ -36,6 +41,7 @@ function example(
   circuitJson: string,
   master: string,
   slave: string,
+  tags: string[] = TAGS,
 ): ExampleProject {
   const c = JSON.parse(circuitJson) as Circuit;
   return {
@@ -49,14 +55,20 @@ function example(
     code: '',
     components: c.components,
     wires: c.wires,
-    tags: TAGS,
+    tags,
   };
 }
 
 const start = (task: string, from: string) =>
-  `// DEC30182 PW5 Task ${task}: write your own program here.\n// Start from the Task ${from} program below, then change it.\n\n`;
+  `// DEC30182 PW${task[0]} Task ${task}: write your own program here.\n// Start from the Task ${from} program below, then change it.\n\n`;
 
 export const polimasExamples: ExampleProject[] = [
+  example('polimas-pw4-task4g', 'DEC30182 PW4 Task 4G: I2C Master button toggles Slave LED',
+    'Two Arduino Unos over I2C (SCL/SDA pads beside AREF = A5/A4, plus GND). Press the button on Uno A (Master): it sends 1 to address 8 and the LED on pin 8 of Uno B (Slave) toggles. Labsheet code.',
+    c4g, pw4gMaster, pw4gSlave, TAGS_I2C),
+  example('polimas-pw4-task4h', 'DEC30182 PW4 Task 4H: two buttons, two LEDs over I2C (starter)',
+    'The Task 4H circuit: buttons on pins 2 and 3 of Uno A, LEDs on pins 8 and 9 of Uno B. Both boards start with the Task 4G programs: change them so each button toggles its own LED.',
+    c4h, start('4H', '4G') + pw4gMaster, start('4H', '4G') + pw4gSlave, TAGS_I2C),
   example('polimas-pw5-task5a', 'DEC30182 PW5 Task 5A: SPI Master button toggles Slave LED',
     "Two Arduino Unos over SPI (13 SCK, 12 MISO, 11 MOSI, 10 SS, GND). Press the button on Uno A (Master): it sends 'T' and the LED on Uno B (Slave) toggles. Labsheet code.",
     c5a, pw5aMaster, pw5aSlave),
