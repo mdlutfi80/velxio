@@ -777,12 +777,17 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ onSaveClick, onNewCl
 
   const handleFileClick = useCallback(
     (fileId: string, boardId: string, groupId: string) => {
-      if (boardId !== activeBoardId) {
+      // The group can be stale while the board is not: opening a chip's file
+      // makes the chip's group active without changing activeBoardId, and a
+      // click back on the board's sketch then left the chip group active, so
+      // every edit went to a file id that group does not hold and was lost
+      // (the board compiled its old sketch).
+      if (boardId !== activeBoardId || groupId !== activeGroupId) {
         switchToBoard(boardId, groupId);
       }
       openFile(fileId);
     },
-    [activeBoardId, switchToBoard, openFile],
+    [activeBoardId, activeGroupId, switchToBoard, openFile],
   );
 
   // Chip program groups aren't tied to a board — switching to one just makes
